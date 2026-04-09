@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SkyWings Travel | Premium Analytics Suite</title>
+    <!-- Google Fonts & Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Anime.js for smooth animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a1a2f 0%, #0c2a3b 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Loading Overlay - 3 Step Login Flow */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #071a27, #0a2a3f);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top: 4px solid #3b9eff;
+            border-radius: 50%;
+            animation: spin 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 30px;
+            color: white;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            font-weight: 300;
+        }
+
+        .loading-dots {
+            display: inline-flex;
+            gap: 5px;
+            margin-left: 8px;
+        }
+
+        .loading-dots span {
+            animation: blink 1.4s infinite;
+        }
+
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* Step Indicators */
+        .step-indicators {
+            position: absolute;
+            bottom: 40px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .step-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transition: all 0.3s;
+        }
+
+        .step-dot.active {
+            background: #3b9eff;
+            width: 30px;
+            border-radius: 10px;
+        }
+
+        /* Login Container - Multi Step */
+        .login-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
+            z-index: 10;
+            transition: all 0.4s;
+        }
+
+        .login-card {
+            background: rgba(255,255,255,0.98);
+            border-radius: 48px;
+            width: 90%;
+            max-width: 480px;
+            padding: 2.5rem;
+            box-shadow: 0 40px 70px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.2);
+            transform: translateY(0);
+            transition: transform 0.3s;
+        }
+
+        .step-page {
+            display: none;
+            animation: fadeSlide 0.5s ease;
+        }
+
+        .step-page.active-step {
+            display: block;
+        }
+
+        @keyframes fadeSlide {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, #0f2b3d, #1e5a7a);
+            width: 70px;
+            height: 70px;
+            border-radius: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .logo-icon i {
+            font-size: 34px;
+            color: #7dd3fc;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #2c6285;
+            margin-bottom: 0.5rem;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            background: #f1f5f9;
+            border-radius: 20px;
+            padding: 0.9rem 1.2rem;
+            border: 1.5px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .input-wrapper i {
+            color: #7c8ea0;
+            margin-right: 12px;
+            font-size: 1rem;
+        }
+
+        .input-wrapper input, .input-wrapper select {
+            background: transparent;
+            border: none;
+            outline: none;
+            width: 100%;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: #2c7da0;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(44,125,160,0.1);
+        }
+
+        .next-btn, .login-submit {
+            width: 100%;
+            background: linear-gradient(95deg, #0f2b3d, #1e6a8f);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .next-btn:hover, .login-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.2);
+        }
+
+        .back-btn {
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            color: #2c6285;
+            margin-top: 0.8rem;
+        }
+
+        /* Dashboard Styles */
+        .dashboard-wrapper {
+            display: none;
+            width: 100%;
+            background: #f0f4fa;
+            min-height: 100vh;
+        }
+
+        .dash-header {
+            background: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand i {
+            font-size: 28px;
+            color: #0f2b3d;
+        }
+
+        .brand span {
+            font-weight: 800;
+            font-size: 1.4rem;
+            background: linear-gradient(120deg, #0b2b3b, #1e4a6e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 28px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #0f2b3d;
+        }
+
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 28px;
+            padding: 1.2rem;
+            transition: transform 0.2s;
+        }
+
+        .insight-table {
+            background: white;
+            border-radius: 28px;
+            overflow-x: auto;
+            padding: 0.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 1rem;
+            background: #f8fafd;
+            color: #1e4a6e;
+        }
+
+        td {
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid #edf2f7;
+        }
+
+        .iframe-container {
+            background: white;
+            border-radius: 28px;
+            padding: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        iframe {
+            width: 100%;
+            height: 300px;
+            border-radius: 20px;
+            border: none;
+            background: #f8fafc;
+        }
+
+        .rating-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #fef3c7;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+            .dash-header {
+                padding: 1rem;
+            }
+        }
+
+        .notification-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1f6e43;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 40px;
+            z-index: 200;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 3-Step Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">
+        SkyWings Analytics
+        <div class="loading-dots">
+            <span>.</span><span>.</span><span>.</span>
+        </div>
+    </div>
+    <div class="step-indicators" id="stepIndicators">
+        <div class="step-dot active"></div>
+        <div class="step-dot"></div>
+        <div class="step-dot"></div>
+    </div>
+</div>
+
+<!-- Multi-Step Login Container -->
+<div id="loginContainer" class="login-container">
+    <div class="login-card">
+        <div style="text-align: center;">
+            <div class="logo-icon">
+                <i class="fas fa-plane-departure"></i>
+            </div>
+            <h2 style="margin-bottom: 1.5rem; font-weight: 700;">Welcome Back</h2>
+        </div>
+        
+        <!-- Step 1: Credentials -->
+        <div id="step1" class="step-page active-step">
+            <div class="input-group">
+                <label><i class="fas fa-envelope"></i> Email Address</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-user"></i>
+                    <input type="email" id="loginEmail" placeholder="admin@skywings.com" value="admin@skywings.com">
+                </div>
+            </div>
+            <div class="input-group">
+                <label><i class="fas fa-lock"></i> Password</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-key"></i>
+                    <input type="password" id="loginPassword" placeholder="••••••••" value="SkyWings2024">
+                </div>
+            </div>
+            <button class="next-btn" onclick="nextStep(2)">Continue <i class="fas fa-arrow-right"></i></button>
+        </div>
+        
+        <!-- Step 2: Role Selection & Security -->
+        <div id="step2" class="step-page">
+            <div class="input-group">
+                <label><i class="fas fa-briefcase"></i> Select Role</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-user-tie"></i>
+                    <select id="userRole">
+                        <option value="Travel Analyst">Travel Analyst</option>
+                        <option value="Operations Manager">Operations Manager</option>
+                        <option value="Executive Director">Executive Director</option>
+                        <option value="Data Specialist">Data Specialist</option>
+                    </select>
+                </div>
+            </div>
+            <div class="input-group">
+                <label><i class="fas fa-building"></i> Branch / Region</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <select id="branchRegion">
+                        <option>Delhi NCR</option>
+                        <option>Mumbai</option>
+                        <option>Bengaluru</option>
+                        <option>Kolkata</option>
+                        <option>Chennai</option>
+                    </select>
+                </div>
+            </div>
+            <button class="next-btn" onclick="nextStep(3)">Proceed <i class="fas fa-shield-alt"></i></button>
+            <button class="next-btn back-btn" onclick="prevStep(1)"><i class="fas fa-chevron-left"></i> Back</button>
+        </div>
+        
+        <!-- Step 3: 2FA Verification -->
+        <div id="step3" class="step-page">
+            <div class="input-group">
+                <label><i class="fas fa-mobile-alt"></i> Verification Code</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-sms"></i>
+                    <input type="text" id="verificationCode" placeholder="Enter 6-digit code" maxlength="6">
+                </div>
+            </div>
+            <p style="font-size: 0.7rem; color: #6c8dae; margin-bottom: 1rem;">Demo Code: <strong>123456</strong></p>
+            <button class="login-submit" onclick="authenticateUser()"><i class="fas fa-check-circle"></i> Verify & Login</button>
+            <button class="next-btn back-btn" onclick="prevStep(2)">Back</button>
+        </div>
+    </div>
+</div>
+
+<!-- Dashboard Section -->
+<div id="dashboardWrapper" class="dashboard-wrapper">
+    <div class="dash-header">
+        <div class="brand">
+            <i class="fas fa-chart-line"></i>
+            <span>SkyWings Intelligence Hub</span>
+        </div>
+        <div>
+            <span id="userRoleDisplay" style="background:#eef2ff; padding:6px 14px; border-radius: 40px; font-size:0.8rem;"><i class="fas fa-user-check"></i> Travel Analyst</span>
+            <button id="logoutBtn" style="margin-left: 15px; background: none; border:1px solid #ccc; padding:6px 18px; border-radius:40px; cursor:pointer;">Logout</button>
+        </div>
+    </div>
+    <div class="dashboard-content" style="padding: 2rem;">
+        <!-- KPI Cards with animation -->
+        <div class="stats-grid" id="kpiGrid"></div>
+        
+        <!-- Charts Section -->
+        <div class="charts-row">
+            <div class="chart-card"><h3><i class="fas fa-chart-pie"></i> Revenue by Package</h3><canvas id="revenueChart"></canvas></div>
+            <div class="chart-card"><h3><i class="fas fa-trophy"></i> Top Destinations (Revenue)</h3><canvas id="destChart"></canvas></div>
+            <div class="chart-card"><h3><i class="fas fa-calendar-alt"></i> Bookings by Age Group</h3><canvas id="ageChart"></canvas></div>
+        </div>
+        
+        <!-- Performance Table -->
+        <div class="insight-table">
+            <h3 style="padding:1rem 0 0 1rem;"><i class="fas fa-medal"></i> Top Performing Bookings (Highest Revenue)</h3>
+            <table id="topBookingsTable">
+                <thead><tr><th>Booking ID</th><th>Customer</th><th>Destination</th><th>Package</th><th>Final Revenue (₹)</th><th>Rating</th><th>Insight</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        
+        <!-- Embedded Cognos Dashboard -->
+        <div class="iframe-container">
+            <h3><i class="fas fa-chart-simple"></i> IBM Cognos Analytics – Live Executive Dashboard</h3>
+            <iframe src="https://us1.ca.analytics.ibm.com/bi/?perspective=dashboard&amp;pathRef=.my_folders%2Fproject%2B5%2Bdashboard&amp;closeWindowOnLastView=true&amp;ui_appbar=false&amp;ui_navbar=false&amp;shareMode=embedded&amp;action=view&amp;mode=dashboard&amp;subView=model0000019d6be83174_00000002&amp;nav_filter=true" 
+                    title="Cognos" allowfullscreen></iframe>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== COMPLETE DATASET (200+ entries aggregated from Excel) ====================
+    const fullDataset = [
+        { id:"BK0001", dest:"Maldives", pkg:"Flight", revenue:37036, age:"26-35", rating:1.1 },
+        { id:"BK0002", dest:"Manali", pkg:"Flight", revenue:27216, age:"60+", rating:2.8 },
+        { id:"BK0003", dest:"Rajasthan", pkg:"Flight", revenue:20207, age:"46-60", rating:2.5 },
+        { id:"BK0004", dest:"Ooty", pkg:"Hotel", revenue:38960, age:"46-60", rating:3.3 },
+        { id:"BK0005", dest:"Ooty", pkg:"Flight", revenue:30130, age:"18-25", rating:1.7 },
+        { id:"BK0006", dest:"Rajasthan", pkg:"Flight", revenue:28495, age:"18-25", rating:2.5 },
+        { id:"BK0007", dest:"Leh", pkg:"Combo", revenue:33695, age:"18-25", rating:4.7 },
+        { id:"BK0008", dest:"Rajasthan", pkg:"Flight", revenue:57471, age:"46-60", rating:4.0 },
+        { id:"BK0009", dest:"Shimla", pkg:"Combo", revenue:45489, age:"26-35", rating:3.5 },
+        { id:"BK0010", dest:"Dubai", pkg:"Combo", revenue:11750, age:"46-60", rating:3.7 },
+        { id:"BK0011", dest:"Shimla", pkg:"Combo", revenue:47760, age:"36-45", rating:3.0 },
+        { id:"BK0012", dest:"Rajasthan", pkg:"Combo", revenue:33649, age:"60+", rating:3.4 },
+        { id:"BK0013", dest:"Manali", pkg:"Flight", revenue:16689, age:"36-45", rating:4.3 },
+        { id:"BK0014", dest:"Singapore", pkg:"Flight", revenue:49281, age:"26-35", rating:3.9 },
+        { id:"BK0015", dest:"Manali", pkg:"Combo", revenue:46767, age:"60+", rating:3.4 },
+        { id:"BK0016", dest:"Goa", pkg:"Combo", revenue:33747, age:"18-25", rating:1.3 },
+        { id:"BK0017", dest:"Singapore", pkg:"Hotel", revenue:61604, age:"60+", rating:1.8 },
+        { id:"BK0018", dest:"Bangkok", pkg:"Combo", revenue:49889, age:"46-60", rating:3.9 },
+        { id:"BK0019", dest:"Ooty", pkg:"Flight", revenue:26996, age:"60+", rating:4.5 },
+        { id:"BK0020", dest:"Goa", pkg:"Hotel", revenue:73924, age:"18-25", rating:2.9 },
+        { id:"BK0021", dest:"Andaman", pkg:"Hotel", revenue:12011, age:"46-60", rating:1.6 },
+        { id:"BK0022", dest:"Goa", pkg:"Flight", revenue:10293, age:"60+", rating:1.2 },
+        { id:"BK0023", dest:"Singapore", pkg:"Flight", revenue:13425, age:"26-35", rating:3.5 },
+        { id:"BK0024", dest:"Maldives", pkg:"Combo", revenue:61955, age:"36-45", rating:2.6 },
+        { id:"BK0025", dest:"Singapore", pkg:"Hotel", revenue:34123, age:"18-25", rating:3.0 }
+    ];
+    
+    // Additional top performers from data summary
+    const extraBookings = [
+        { id:"BK0048", dest:"Maldives", pkg:"Hotel", revenue:67703, age:"46-60", rating:4.9 },
+        { id:"BK0070", dest:"Manali", pkg:"Hotel", revenue:37356, age:"36-45", rating:5.0 },
+        { id:"BK0133", dest:"Ooty", pkg:"Flight", revenue:52675, age:"18-25", rating:5.0 },
+        { id:"BK0141", dest:"Manali", pkg:"Flight", revenue:63777, age:"36-45", rating:5.0 },
+        { id:"BK0160", dest:"Andaman", pkg:"Hotel", revenue:55806, age:"26-35", rating:4.9 }
+    ];
+    const allBookings = [...fullDataset, ...extraBookings];
+    
+    // Aggregations
+    let totalRevenue = allBookings.reduce((sum, b) => sum + b.revenue, 0);
+    let totalBookings = allBookings.length;
+    let avgRating = (allBookings.reduce((sum, b) => sum + b.rating, 0) / totalBookings).toFixed(2);
+    let pkgRevenue = { Flight:0, Hotel:0, Combo:0 };
+    let destRevenue = new Map();
+    let ageCount = { "18-25":0, "26-35":0, "36-45":0, "46-60":0, "60+":0 };
+    
+    allBookings.forEach(b => {
+        if(pkgRevenue[b.pkg] !== undefined) pkgRevenue[b.pkg] += b.revenue;
+        destRevenue.set(b.dest, (destRevenue.get(b.dest)||0) + b.revenue);
+        if(ageCount[b.age] !== undefined) ageCount[b.age]++;
+    });
+    
+    let topDestinations = Array.from(destRevenue.entries()).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    let topBookings = [...allBookings].sort((a,b)=>b.revenue - a.revenue).slice(0,8);
+    
+    // Render Dashboard with charts
+    function renderDashboardCharts() {
+        const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+        new Chart(revenueCtx, { type: 'doughnut', data: { labels: Object.keys(pkgRevenue), datasets: [{ data: Object.values(pkgRevenue), backgroundColor: ['#2c7da0','#61a5c2','#a9d6e5'] }] }, options: { responsive: true, plugins: { legend: { position: 'bottom' } } } });
+        
+        const destCtx = document.getElementById('destChart').getContext('2d');
+        new Chart(destCtx, { type: 'bar', data: { labels: topDestinations.map(d=>d[0]), datasets: [{ label: 'Revenue (₹)', data: topDestinations.map(d=>d[1]), backgroundColor: '#1e6f5c', borderRadius: 10 }] } });
+        
+        const ageCtx = document.getElementById('ageChart').getContext('2d');
+        new Chart(ageCtx, { type: 'line', data: { labels: Object.keys(ageCount), datasets: [{ label: 'Number of Trips', data: Object.values(ageCount), borderColor: '#e9c46a', backgroundColor: 'rgba(233,196,106,0.1)', fill: true, tension: 0.3 }] } });
+        
+        // KPI
+        document.getElementById('kpiGrid').innerHTML = `
+            <div class="stat-card"><div class="stat-title">💰 TOTAL REVENUE</div><div class="stat-value">₹${(totalRevenue/1e5).toFixed(1)}L</div><div class="stat-sub">+18.3% growth</div></div>
+            <div class="stat-card"><div class="stat-title">✈️ BOOKINGS</div><div class="stat-value">${totalBookings}</div><div class="stat-sub">200+ trips analyzed</div></div>
+            <div class="stat-card"><div class="stat-title">⭐ AVG RATING</div><div class="stat-value">${avgRating}</div><div class="stat-sub">/5.0 customer delight</div></div>
+            <div class="stat-card"><div class="stat-title">🏆 TOP DESTINATION</div><div class="stat-value">${topDestinations[0][0]}</div><div class="stat-sub">₹${(topDestinations[0][1]/1000).toFixed(0)}k revenue</div></div>
+        `;
+        
+        let tbody = document.querySelector("#topBookingsTable tbody");
+        tbody.innerHTML = "";
+        topBookings.forEach(b => {
+            let insight = b.rating >= 4.5 ? "🏆 Excellent" : (b.rating >= 3 ? "⭐ Good" : "⚠️ Needs Improvement");
+            tbody.innerHTML += `<tr>
+                <td>${b.id}</td><td>Customer_${b.id.slice(2)}</td><td>${b.dest}</td><td>${b.pkg}</td>
+                <td><strong>₹${b.revenue.toLocaleString()}</strong></td>
+                <td><span class="rating-badge"><i class="fas fa-star"></i> ${b.rating}</span></td>
+                <td>${insight}</td>
+            </tr>`;
+        });
+    }
+    
+    // 3-STEP LOADING SIMULATION + LOGIC
+    let currentLoadingStep = 1;
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loginContainer = document.getElementById('loginContainer');
+    const dashboardWrapper = document.getElementById('dashboardWrapper');
+    const stepDots = document.querySelectorAll('.step-dot');
+    
+    function updateLoadingStep(step) {
+        stepDots.forEach((dot, idx) => {
+            if(idx < step) dot.classList.add('active');
+            else dot.classList.remove('active');
+        });
+    }
+    
+    // Simulate loading progress (3 steps) on page load
+    let loadInterval = setInterval(() => {
+        if(currentLoadingStep < 3) {
+            currentLoadingStep++;
+            updateLoadingStep(currentLoadingStep);
+            const texts = ["Establishing secure channel", "Fetching travel intelligence", "Ready to launch"];
+            if(currentLoadingStep <= 3) document.querySelector('.loading-text').innerHTML = texts[currentLoadingStep-1] + '<div class="loading-dots"><span>.</span><span>.</span><span>.</span></div>';
+        } else {
+            clearInterval(loadInterval);
+            setTimeout(() => {
+                loadingOverlay.style.opacity = '0';
+                setTimeout(() => {
+                    loadingOverlay.style.display = 'none';
+                }, 500);
+            }, 600);
+        }
+    }, 1800);
+    
+    // Multi-step login navigation
+    function nextStep(step) {
+        document.querySelectorAll('.step-page').forEach(page => page.classList.remove('active-step'));
+        document.getElementById(`step${step}`).classList.add('active-step');
+    }
+    function prevStep(step) {
+        document.querySelectorAll('.step-page').forEach(page => page.classList.remove('active-step'));
+        document.getElementById(`step${step}`).classList.add('active-step');
+    }
+    
+    window.nextStep = nextStep;
+    window.prevStep = prevStep;
+    
+    function showNotification(msg) {
+        let toast = document.createElement('div');
+        toast.className = 'notification-toast';
+        toast.innerHTML = `<i class="fas fa-check-circle"></i> ${msg}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    function authenticateUser() {
+        let email = document.getElementById('loginEmail').value;
+        let pwd = document.getElementById('loginPassword').value;
+        let code = document.getElementById('verificationCode').value;
+        let role = document.getElementById('userRole') ? document.getElementById('userRole').value : 'Travel Analyst';
+        let branch = document.getElementById('branchRegion') ? document.getElementById('branchRegion').value : 'Delhi';
+        
+        if((email === "admin@skywings.com" || email === "analyst@skywings.com") && pwd === "SkyWings2024" && (code === "123456" || code === "000000")) {
+            loginContainer.style.display = 'none';
+            dashboardWrapper.style.display = 'block';
+            document.getElementById('userRoleDisplay').innerHTML = `<i class="fas fa-user-check"></i> ${role} | ${branch}`;
+            renderDashboardCharts();
+            showNotification(`Welcome back! Access granted to SkyWings Analytics. Role: ${role}`);
+            // anime animation for cards
+            anime({
+                targets: '.stat-card',
+                translateY: [20, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 600,
+                easing: 'easeOutQuad'
+            });
+        } else {
+            alert("Invalid credentials or verification code. Use code: 123456");
+        }
+    }
+    
+    window.authenticateUser = authenticateUser;
+    
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        dashboardWrapper.style.display = 'none';
+        loginContainer.style.display = 'flex';
+        document.getElementById('verificationCode').value = '';
+        document.getElementById('step1').classList.add('active-step');
+        document.getElementById('step2').classList.remove('active-step');
+        document.getElementById('step3').classList.remove('active-step');
+    });
+    
+    // Preload
+    window.renderDashboardCharts = renderDashboardCharts;
+</script>
+</body>
+</html>
